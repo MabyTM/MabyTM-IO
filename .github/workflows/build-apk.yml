@@ -21,21 +21,25 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Extract Android project
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Extract project
         run: |
           mkdir -p extracted
           unzip -q MabyCraft_0.8.5_Android_Landscape_Project.zip -d extracted
-          WRAPPER="$(find "$PWD/extracted" -type f -name gradlew -print -quit)"
-          if [ -z "$WRAPPER" ]; then
-            echo "gradlew not found in archive"
+          SETTINGS=$(find "$PWD/extracted" -type f -name settings.gradle -print -quit)
+          if [ -z "$SETTINGS" ]; then
+            echo "settings.gradle not found"
             exit 1
           fi
-          PROJECT_DIR="$(dirname "$WRAPPER")"
+          PROJECT_DIR=$(dirname "$SETTINGS")
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-          chmod +x "$WRAPPER"
 
       - name: Build APK
-        run: ./gradlew assembleDebug
+        run: gradle assembleDebug
         working-directory: ${{ env.PROJECT_DIR }}
 
       - name: Upload APK
